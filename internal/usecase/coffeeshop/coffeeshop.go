@@ -106,7 +106,7 @@ func (u *CoffeeshopUsecase) processOrder(ctx context.Context, order entity.Order
 
 			<-sem
 
-			logger.Infof("Order %d, repice %d,  step %d, completed in %d ms",
+			logger.Infof("Order %d, Recipe %d, Step %d, completed in %d ms",
 				order.ID, order.Drink, step.Equipment, endStep-startStep)
 		}
 	}
