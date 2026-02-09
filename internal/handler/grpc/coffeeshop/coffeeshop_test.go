@@ -32,7 +32,7 @@ func TestExecuteBrew(t *testing.T) {
 		expectedRes  bool // true if we expect a non-nil response
 	}{
 		{
-			name: "Success - Single Order",
+			name: "Success - Single Order ",
 			req: &pb.ExecuteBrewRequest{
 				Baristas: 1,
 				Orders: []*pb.Order{
