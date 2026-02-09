@@ -5,6 +5,7 @@ import (
 	"net"
 	"strconv"
 
+	"github.com/rcrowley/go-metrics"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 
@@ -35,7 +36,8 @@ func main() {
 	})
 
 	// Initialize the Layers
-	coffeeUsecase := usecase.NewCoffeeshopUsecase()
+	metricHist := metrics.NewHistogram(metrics.NewUniformSample(4096))
+	coffeeUsecase := usecase.NewCoffeeshopUsecase(metricHist)
 	coffeeHandler := handler.NewCoffeeshopGrpcHandler(coffeeUsecase)
 
 	// Create the gRPC Server instance

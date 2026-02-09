@@ -3,6 +3,7 @@ package coffeeshop
 
 import (
 	"context"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -14,7 +15,7 @@ import (
 )
 
 type CoffeeshopUsecase interface {
-	ExecuteBrew(orders []entity.Order, baristas int) []entity.OrderResult
+	ExecuteBrew(ctx context.Context, orders []entity.Order, baristas int) []entity.OrderResult
 	GetStats() (int64, int64, int64)
 }
 
@@ -32,6 +33,11 @@ func NewCoffeeshopGrpcHandler(uc CoffeeshopUsecase) *CoffeeshopGrpcHandler {
 
 // ExecuteBrew (CRP-01) triggers the simulation
 func (h *CoffeeshopGrpcHandler) ExecuteBrew(ctx context.Context, req *pb.ExecuteBrewRequest) (*pb.ExecuteBrewResponse, error) {
+
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+
+	defer cancel()
+
 	logger.Infof("Incoming request: %+v", req)
 	// 1. CRP-01: Validation
 	if !(req.Baristas >= 1) {
@@ -52,10 +58,14 @@ func (h *CoffeeshopGrpcHandler) ExecuteBrew(ctx context.Context, req *pb.Execute
 			ID:    o.Id,
 			Drink: toEntityDrink(o.Drink),
 		}
+
+		if internalOrders[i].Drink == entity.DrinkUnspecified {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid drink type at order id %d", o.Id)
+		}
 	}
 
 	// 3. Execution: Call the Usecase
-	results := h.uc.ExecuteBrew(internalOrders, int(req.Baristas))
+	results := h.uc.ExecuteBrew(ctx, internalOrders, int(req.Baristas))
 
 	// 4. Mapping: Domain Entities -> Protobuf Response (CRP-05)
 	protoResults := make([]*pb.Result, len(results))
